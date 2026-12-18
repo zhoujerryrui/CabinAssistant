@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.carcontrol.demo'; compileSdk 34
+ useLibrary 'android.car'
+ defaultConfig { applicationId "com.carcontrol.demo.agent"; minSdk 26; targetSdk 34; versionCode 3; versionName "2.1" }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.appcompat:appcompat:1.7.0'; implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.3'; implementation 'androidx.lifecycle:lifecycle-livedata:2.8.3' }

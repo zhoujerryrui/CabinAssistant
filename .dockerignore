@@ -1,0 +1,13 @@
+*
+!server/
+!server/*.py
+!server/*.html
+!server/requirements.txt
+!server/manuals/
+!server/manuals/演示手册.md
+!can_sim/
+!can_sim/server.py
+**/__pycache__
+server/manuals/*.pdf
+server/manuals/*.txt
+**/.env

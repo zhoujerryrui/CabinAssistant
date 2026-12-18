@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>座舱助手 · CAN 仿真台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#142338;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1060px;margin:auto;padding:34px 24px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:24px}header strong{font-size:21px}small,.muted{color:#586a7a;font-size:13px}
+.grid{display:grid;grid-template-columns: .9fr 1.15fr;gap:18px}
+section{background:white;border-radius:23px;padding:26px;border:1px solid #e3e8ec}
+#cabin{color:white;background:linear-gradient(145deg,#20394a,#0b1726);border:none}
+h2{font-size:16px;margin:0}#cabin small{color:#b2c7d6}#cabin svg{max-height:255px;width:100%;margin:12px auto;display:block}
+.metrics{display:flex;justify-content:space-between}.metrics b{display:block;font:500 30px/1.5 system-ui}.metrics div{flex:1;text-align:center}
+nav{justify-content:flex-start;border-bottom:1px solid #e8ebef;gap:18px}
+button,textarea,select{font:inherit}select{border-radius:9px;border:1px solid #d8dfe7;color:#203951;background:#fafbfd;padding:9px;max-width:100%}button{border:0;cursor:pointer;background:#eaf0f6;color:#203951;border-radius:11px;padding:10px 17px;font-weight:500}
+button:disabled{opacity:.55;cursor:default}button:hover:enabled{filter:brightness(.94)}
+nav button{padding:0 4px 12px;border-radius:0;background:none;color:#677985;font-size:16px}
+nav .active{color:#1262c7;border-bottom:3px solid #1262c7;font-weight:600}
+textarea{display:block;margin:18px 0 10px;border:1px solid #d8dfe7;border-radius:14px;background:#fafbfd;width:100%;padding:15px;font-size:17px;resize:vertical;min-height:91px;color:inherit}
+#examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}#examples button{font-size:13px;padding:6px 10px;background:#eef4fa}
+.primary{background:#1768d4;color:white}#reply{margin-top:20px;padding:14px 17px;background:#eff6f6;color:#144b4b;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#decision{margin-top:12px;text-align:right}#log{margin-top:18px}pre{white-space:pre-wrap;color:#37536c;font:13px/1.85 ui-monospace,monospace;overflow-wrap:anywhere;margin-bottom:0}
+footer{font-size:13px;color:#566c7e;margin:18px 3px}label{font-size:13px}input{accent-color:#1768d4}svg text{fill:#cae3ec;font:15px system-ui}svg rect.pane{transition:fill .3s}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:18px 12px}section{padding:18px}#cabin svg{height:172px}.metrics b{font-size:24px}}
+</style>
+<main>
+<header><strong>座舱助手 <small>　/　CAN 仿真台</small></strong><small id="health">正在连接本地服务…</small></header>
+<div class="grid">
+<section id="cabin">
+<div class="line"><h2>模拟座舱</h2><small>车窗开度 · %</small></div>
+<svg viewBox="0 0 340 252" role="img" aria-label="四窗开度，车头朝上">
+<defs><linearGradient id="metal"><stop stop-color="#7f97aa"/><stop offset=".19" stop-color="#e4eef5"/><stop offset=".5" stop-color="#b9cad8"/><stop offset=".85" stop-color="#dee8ef"/><stop offset="1" stop-color="#70899e"/></linearGradient></defs>
+<path d="M119 32Q122 9 170 9Q218 9 221 32L226 203Q226 239 207 241H133Q114 238 114 203Z" fill="url(#metal)"/>
+<path d="M122 69Q170 49 218 69L218 201Q170 219 122 201Z" fill="#14293b"/>
+<path d="M127 69Q170 54 213 69L204 98Q170 88 136 98ZM136 177H204L213 198Q170 210 127 198Z" fill="#446277"/>
+<rect x="137" y="99" width="66" height="74" rx="8" fill="url(#metal)"/>
+<path d="M126 31l20 -7M194 24l20 7" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M127 224h20m46 0h20" stroke="#ef805d" stroke-width="5" stroke-linecap="round"/>
+<g id="windows"></g></svg>
+<div class="metrics"><div><small>主驾目标</small><b id="left">—</b></div><div><small>副驾目标</small><b id="right">—</b></div><div><small>风速档位</small><b id="fan">—</b></div></div>
+</section>
+<section>
+<nav><button id="control" class="active">一句话控制</button><button id="book">查手册</button></nav>
+<textarea id="input" aria-label="输入指令或问题" maxlength="500" rows="2"></textarea>
+<div id="examples"></div>
+<div class="line"><select id="provider" aria-label="模型提供商" disabled><option value="">离线模式</option></select><button id="send" class="primary">预览操作</button></div>
+<small id="disclosure" hidden>向所选服务发送输入及座舱参数或手册摘录。</small>
+<div id="reply" role="status">先核对目标，再确认执行。未确认前不发送报文。</div>
+<div id="decision" hidden><button id="cancel">取消</button> <button id="yes" class="primary">确认执行</button></div>
+</section></div>
+<section id="log"><div class="line"><h2>报文记录</h2><small>最近一次操作 · 请求与最终反馈</small></div>
+<pre id="frames">等待确认操作</pre></section>
+<footer>仅连接本地虚拟控制器。网页与 Android 各自使用独立状态，调节目标温度不会自动开启空调。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), areas=['左前','右前','左后','右后'];
+let manual=false,ticket=null,busy=false,connected=false;
+const examples=[[['双区调温','主驾调到23度，副驾调到24度，右前窗开到50%'],['相对调节','主驾升高1度，风速调大一档'],['关闭车窗','右前窗关闭']],[['风速','风速有几档？'],['车窗','车窗开度50%是什么意思？'],['故障','如何模拟服务超时？']]];
+function change(mode){
+ if(busy)return;
+ manual=mode;clear(); $('examples').replaceChildren();
+ $('control').className=mode?'':'active';$('book').className=mode?'active':'';
+ $('send').textContent=mode?'查询手册':'预览操作';
+ $('reply').textContent=mode?'只读查询，返回手册出处。':'先核对目标，再确认执行。未确认前不发送报文。';
+ const list=examples[+mode]; $('input').value=list[0][1];
+ for(const [title,value] of list){let b=document.createElement('button');b.textContent=title;b.onclick=()=>{clear();$('input').value=value};$('examples').append(b)}
+}
+function clear(){if(ticket)$('reply').textContent='内容已更改，请重新预览。';ticket=null;$('decision').hidden=true}
+function lock(value){busy=value;document.querySelectorAll('button,textarea,input').forEach(e=>e.disabled=value);$('provider').disabled=value||!connected}
+function paint(s){
+ $('left').textContent=s.driver+'°';$('right').textContent=s.passenger+'°';$('fan').textContent=s.fan;
+ $('windows').innerHTML=s.windows.map((v,i)=>{let x=i%2?208:123,y=i<2?99:140;
+ return '<rect class="pane" x="'+x+'" y="'+y+'" width="9" height="33" rx="4" fill="'+(v?'#5be1c4':'#56798d')+'"/><text x="'+(i%2?242:13)+'" y="'+(y+21)+'">'+areas[i]+' '+Number(v)+'%</text>'}).join('')
+}
+async function api(path,data){
+ let res=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+ let body=await res.json();if(!res.ok)throw Error(body.error||'请求失败');return body
+}
+function preview(a,s){
+ let t=a.tool==='set_temperature', w=a.tool==='set_window',i=a.area;
+ let label=t?['主驾','副驾'][i]:w?areas[i]+'窗':'风速',unit=t?'°C':w?'%':' 档';
+ return label+'    '+(t?[s.driver,s.passenger][i]:w?s.windows[i]:s.fan)+unit+'  →  '+a.value+unit
+}
+async function submit(accept){
+ let r=$('reply'), text=$('input').value.trim(); if(!text||busy)return;
+ lock(true);r.textContent='处理中…';
+ try{
+ if(accept!==undefined){
+  let token=ticket;clear();let d=await api('/demo/confirm',{ticket:token,accept});paint(d.state);r.textContent=d.status;
+  if(accept)$('frames').textContent=d.frames.map(f=>f.direction+'   '+f.id+'   '+f.data+'   '+f.signal+'   #'+f.token).join('\n');
+ }else{
+  clear();let d=await api(manual?'/manual':'/demo/preview',{message:text,online:!!$('provider').value,provider:$('provider').value||undefined});
+  if(manual){r.textContent=d.answer+d.sources.map(s=>'\n\n'+s.source+(s.text===d.answer?'':'\n'+s.text)).join('')}
+  else{paint(d.state);r.textContent=d.clarification||d.actions.map(a=>preview(a,d.state)).join('\n')+'\n请在 60 秒内确认。';ticket=d.ticket;$('decision').hidden=!ticket}
+ }
+ }catch(e){r.textContent=e.message;clear()}finally{lock(false)}
+}
+$('input').oninput=clear;$('provider').onchange=()=>{clear();$('disclosure').hidden=!$('provider').value};
+$('control').onclick=()=>change(false);$('book').onclick=()=>change(true);$('send').onclick=()=>submit();
+$('yes').onclick=()=>submit(true);$('cancel').onclick=()=>submit(false);
+change(false);Promise.all([api('/health'),api('/demo/state')]).then(([h,s])=>{paint(s);for(const item of h.providers||[]){
+ const option=new Option(item.label+' · '+item.model,item.id);$('provider').add(option)
+}
+connected=!!h.providers?.length;lock(false);$('health').textContent='● 本地已连接　·　手册 '+h.chunks+' 段　·　'+(connected?h.providers.length+' 个模型可选':'离线模式')}).catch(()=>{$('health').textContent='连接失败，请启动本地服务'});
+</script></html>

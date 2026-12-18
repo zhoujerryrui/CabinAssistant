@@ -1,0 +1,39 @@
+services:
+  cabin:
+    build: .
+    ports:
+      - "127.0.0.1:8766:8766"
+    environment:
+      REDIS_URL: redis://cache:6379/0
+      MYSQL_HOST: db
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+      CABIN_ONLINE: "0"
+    depends_on:
+      cache:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: cabin
+      MYSQL_USER: cabin
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+    volumes:
+      - events:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  events: {}
